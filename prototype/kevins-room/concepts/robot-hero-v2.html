@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kevin Payan + Beep (prototype v2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: #EFEDE6; color: #1C1A17; font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  canvas { position: fixed; inset: 0; display: block; }
+
+  .ui { position: fixed; left: 6vw; top: 50%; transform: translateY(-50%); max-width: 560px; z-index: 2; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #8A2A28; margin-bottom: 18px; }
+  h1 { font-family: Fraunces, serif; font-weight: 500; font-size: clamp(3rem, 8vw, 6.5rem); line-height: .9; letter-spacing: -.02em; margin-bottom: 18px; }
+  .tag { font-family: Fraunces, serif; font-style: italic; color: #7C776A; font-size: 18px; margin-bottom: 34px; }
+
+  .ask { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: .15em; text-transform: uppercase; color: #1C1A17; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .ask .dot { width: 8px; height: 8px; border-radius: 50%; background: #8A2A28; animation: ping 1.6s ease-out infinite; }
+  body.engaged .ask .dot { animation: none; opacity: .4; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(138,42,40,.5) } 100% { box-shadow: 0 0 0 10px rgba(138,42,40,0) } }
+
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btns button {
+    font: 500 14px Inter, sans-serif; display: inline-flex; align-items: center; gap: 8px;
+    background: #FBFAF6; border: 2px solid #1C1A17; color: #1C1A17; padding: 11px 16px 11px 14px; border-radius: 14px; cursor: pointer;
+    box-shadow: 3px 3px 0 #1C1A17; transition: transform .12s, box-shadow .12s, background .12s;
+  }
+  .btns button .k { font: 11px 'JetBrains Mono', monospace; color: #7C776A; border: 1px solid #D4CFC1; border-radius: 4px; padding: 1px 5px; margin-left: 2px; }
+  .btns button:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #1C1A17; }
+  .btns button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1C1A17; }
+  .btns button.active { background: #8A2A28; color: #FBFAF6; }
+  .btns button.active .k { color: #F3E9D2; border-color: rgba(255,255,255,.3); }
+  body:not(.engaged) .btns button { animation: nudge 3s ease-in-out 1.6s infinite; }
+  .btns button:nth-child(2) { animation-delay: 1.75s !important; }
+  .btns button:nth-child(3) { animation-delay: 1.9s !important; }
+  .btns button:nth-child(4) { animation-delay: 2.05s !important; }
+  @keyframes nudge { 0%, 70%, 100% { transform: translateY(0) } 76% { transform: translateY(-7px) rotate(-2deg) } 82% { transform: translateY(0) } 88% { transform: translateY(-3px) } }
+
+  .bubble {
+    position: fixed; z-index: 3; width: max-content; max-width: 340px; background: #FBFAF6; border: 2px solid #1C1A17; border-radius: 18px;
+    padding: 16px 18px; font-size: 14.5px; line-height: 1.5; box-shadow: 5px 5px 0 #1C1A17;
+    transform: translate(-100%, -100%) scale(.85); transform-origin: bottom right; opacity: 0;
+    transition: opacity .18s, transform .3s cubic-bezier(.3,1.7,.5,1); pointer-events: none;
+  }
+  .bubble.show { opacity: 1; transform: translate(-100%, -100%) scale(1); pointer-events: auto; }
+  .bubble::after {
+    content: ""; position: absolute; right: -2px; bottom: -14px; width: 22px; height: 16px; background: #FBFAF6;
+    border-right: 2px solid #1C1A17; border-bottom: 2px solid #1C1A17; clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+  .bubble h3 { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .15em; text-transform: uppercase; color: #8A2A28; margin-bottom: 8px; }
+  .bubble ul { list-style: none; display: grid; gap: 6px; }
+  .bubble li b { font-weight: 500; }
+  .bubble .muted { color: #7C776A; font-size: 12.5px; }
+  .bubble a { color: #8A2A28; }
+  .bubble .next { display: inline-block; margin-top: 12px; font: 500 12px 'JetBrains Mono', monospace; letter-spacing: .08em; text-transform: uppercase;
+    background: #1C1A17; color: #FBFAF6; border: 0; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+  .bubble .next:hover { background: #8A2A28; }
+
+  .sound { position: fixed; top: 20px; right: 20px; z-index: 4; font: 11px 'JetBrains Mono', monospace; letter-spacing: .1em; text-transform: uppercase;
+    background: transparent; border: 1.5px solid #D4CFC1; color: #7C776A; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+  .sound:hover { border-color: #1C1A17; color: #1C1A17; }
+
+  @media (max-width: 800px) {
+    .ui { top: auto; bottom: 24px; transform: none; left: 20px; right: 20px; }
+    h1 { font-size: 2.8rem; margin-bottom: 10px; }
+    .eyebrow { margin-bottom: 10px; }
+    .tag { margin-bottom: 18px; font-size: 16px; }
+    .btns { gap: 8px; }
+    .btns button { padding: 9px 12px; font-size: 13px; }
+    .btns button .k { display: none; }
+    .bubble { max-width: 250px; font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btns button, .ask .dot { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<button class="sound" id="sound">🔇 sound off</button>
+<div class="ui">
+  <p class="eyebrow">Software Engineer · Mexico City</p>
+  <h1>Kevin<br/>Payan</h1>
+  <p class="tag">Start before you're ready.</p>
+  <p class="ask"><span class="dot"></span>Ask Beep about</p>
+  <div class="btns">
+    <button data-s="skills">🧠 Skills <span class="k">1</span></button>
+    <button data-s="work">💼 Work <span class="k">2</span></button>
+    <button data-s="projects">🐾 Projects <span class="k">3</span></button>
+    <button data-s="contact">👋 Say hi <span class="k">4</span></button>
+  </div>
+</div>
+<div class="bubble" id="bubble"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+const { damp, clamp, lerp } = THREE.MathUtils
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+const hasMouse = matchMedia('(hover: hover)').matches
+
+// ---------- renderer (perf: capped pixel ratio) ----------
+const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'high-performance' })
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+document.body.prepend(renderer.domElement)
+
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100)
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8cfbd, 1.8))
+const sun = new THREE.DirectionalLight(0xffffff, 2.4)
+sun.position.set(3, 6, 5)
+sun.castShadow = true
+sun.shadow.mapSize.set(1024, 1024)
+sun.shadow.radius = 6
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 4, bottom: -3 })
+scene.add(sun)
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: 0.14 }))
+ground.rotation.x = -Math.PI / 2
+ground.receiveShadow = true
+scene.add(ground)
+
+// ---------- toon materials + ink outline ----------
+const gradientMap = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat)
+gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter
+gradientMap.needsUpdate = true
+
+const toon = (color) => new THREE.MeshToonMaterial({ color, gradientMap })
+const paper = toon(0xF7F5EF), ink = toon(0x2A2723), oxblood = toon(0x8A2A28), stone = toon(0xD4CFC1)
+const glow = new THREE.MeshBasicMaterial({ color: 0xFFF4DA })
+const blush = new THREE.MeshBasicMaterial({ color: 0xD9706C, transparent: true, opacity: 0.85 })
+const bulbMat = new THREE.MeshBasicMaterial({ color: 0xC4625F })
+
+// "inverted hull" outline: a back-face copy pushed out along the normals
+const outlineMat = new THREE.ShaderMaterial({
+  uniforms: { t: { value: 0.03 } },
+  vertexShader: 'uniform float t; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * t, 1.0); }',
+  fragmentShader: 'void main(){ gl_FragColor = vec4(0.07, 0.065, 0.055, 1.0); }',
+  side: THREE.BackSide,
+})
+
+function mesh(geo, m, parent, pos = [0, 0, 0], outline = true) {
+  const o = new THREE.Mesh(geo, m)
+  o.position.set(...pos)
+  o.castShadow = true
+  if (outline) o.add(new THREE.Mesh(geo, outlineMat))
+  parent.add(o)
+  return o
+}
+
+// ---------- robot ----------
+const robot = new THREE.Group()
+scene.add(robot)
+const bob = new THREE.Group()   // float / hop / squash / spin
+robot.add(bob)
+
+mesh(new RoundedBoxGeometry(1.2, 1.0, 0.9, 5, 0.3), oxblood, bob, [0, 0.95, 0])
+const heart = new THREE.Shape()
+heart.moveTo(0, -0.12)
+heart.bezierCurveTo(-0.2, 0, -0.16, 0.16, 0, 0.08)
+heart.bezierCurveTo(0.16, 0.16, 0.2, 0, 0, -0.12)
+const heartMesh = mesh(new THREE.ExtrudeGeometry(heart, { depth: 0.04, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: 0xFBFAF6 }), bob, [0, 1.0, 0.45], false)
+
+mesh(new THREE.CapsuleGeometry(0.15, 0.1, 4, 16), stone, bob, [0, 1.5, 0])
+
+const head = new THREE.Group()
+head.position.set(0, 2.05, 0)
+bob.add(head)
+mesh(new RoundedBoxGeometry(1.6, 1.15, 1.1, 5, 0.34), paper, head)
+mesh(new RoundedBoxGeometry(1.24, 0.76, 0.06, 4, 0.03), ink, head, [0, 0, 0.54], false)
+
+const eyes = [-0.25, 0.25].map(x => {
+  const e = mesh(new THREE.SphereGeometry(0.1, 24, 16), glow, head, [x, 0.06, 0.58], false)
+  e.scale.set(1, 1.3, 0.4)
+  return e
+})
+;[-0.4, 0.4].forEach(x => {
+  const c = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), blush)
+  c.position.set(x, -0.16, 0.575)
+  head.add(c)
+})
+const mouth = mesh(new THREE.TorusGeometry(0.08, 0.018, 8, 20, Math.PI), glow, head, [0, -0.13, 0.58], false)
+mouth.rotation.z = Math.PI
+
+;[-0.84, 0.84].forEach(x => {
+  const ear = mesh(new THREE.SphereGeometry(0.16, 20, 12), stone, head, [x, 0, 0])
+  ear.scale.set(0.6, 1, 1)
+})
+mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8), ink, head, [0, 0.75, 0], false)
+const bulb = mesh(new THREE.SphereGeometry(0.09, 20, 16), bulbMat, head, [0, 0.95, 0])
+
+function makeArm(side) {
+  const pivot = new THREE.Group()
+  pivot.position.set(0.68 * side, 1.3, 0)
+  bob.add(pivot)
+  mesh(new THREE.CapsuleGeometry(0.1, 0.4, 6, 12), paper, pivot, [0.04 * side, -0.3, 0])
+  mesh(new THREE.SphereGeometry(0.13, 16, 12), stone, pivot, [0.05 * side, -0.58, 0])
+  pivot.rotation.z = 0.15 * side
+  return pivot
+}
+const armL = makeArm(-1), armR = makeArm(1)   // armL is on the screen-left side, toward the buttons
+
+// ---------- layout ----------
+let mobile = false
+function resize() {
+  const w = innerWidth, h = innerHeight
+  mobile = w < 800
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2))
+  renderer.setSize(w, h)
+  camera.aspect = w / h
+  if (mobile) {
+    camera.position.set(0, 2.2, 9.5)
+    camera.lookAt(0, 2.4, 0)
+    robot.position.set(0.15, 1.2, 0)
+    robot.scale.setScalar(0.75)
+  } else {
+    camera.position.set(0, 2.0, 8)
+    camera.lookAt(0, 1.4, 0)
+    robot.position.set(Math.min(1.9, w / h * 1.05), 0, 0)
+    robot.scale.setScalar(1)
+  }
+  camera.updateProjectionMatrix()
+}
+addEventListener('resize', resize)
+resize()
+
+// ---------- sound (tiny synth beeps, no files) ----------
+let soundOn = false, ac
+const soundBtn = document.getElementById('sound')
+soundBtn.onclick = () => {
+  soundOn = !soundOn
+  soundBtn.textContent = soundOn ? '🔊 sound on' : '🔇 sound off'
+  if (soundOn) chirp(3)
+}
+function chirp(n = 4, base = 500) {
+  if (!soundOn) return
+  ac ??= new AudioContext()
+  let t = ac.currentTime
+  for (let i = 0; i < n; i++) {
+    const o = ac.createOscillator(), g = ac.createGain()
+    o.type = 'square'
+    o.frequency.setValueAtTime(base + Math.random() * 600, t)
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07)
+    o.connect(g).connect(ac.destination)
+    o.start(t); o.stop(t + 0.08)
+    t += 0.085
+  }
+}
+
+// ---------- state ----------
+const state = {
+  wave: 0, spin: 0, spinTurns: 1, hopV: 0, hopY: 0, squash: 0, joy: 0,
+  blink: 0, nextBlink: 2, point: 0, dizzy: 0, idle: 0, sleeping: false,
+}
+const mouse = new THREE.Vector2(0, 0)
+let hoverBtn = null
+
+// ---------- content ----------
+const order = ['skills', 'work', 'projects', 'contact']
+const nextBtn = (s) => {
+  const i = order.indexOf(s)
+  return i < order.length - 1
+    ? `<br/><button class="next" data-go="${order[i + 1]}">next: ${order[i + 1]} →</button>`
+    : `<br/><button class="next" data-go="skills">↺ start over</button>`
+}
+const content = {
+  skills: `<h3>Stuff he knows</h3><ul>
+    <li><b>Languages</b> · Go, C#, Python, JavaScript</li>
+    <li><b>Frontend</b> · React, Angular, Vue, Tailwind</li>
+    <li><b>Backend</b> · ASP.NET Core, FastAPI, Node, gRPC, GraphQL</li>
+    <li><b>Infra</b> · AWS (certified!), Docker</li>
+    <li><b>Data</b> · PostgreSQL, DynamoDB, Oracle</li>
+  </ul><p class="muted" style="margin-top:8px">I checked. He actually knows them.</p>`,
+  work: `<h3>Where he's worked</h3><ul>
+    <li><b>Capital One</b> · SWE II, 2026–now<br/><span class="muted">Go + Angular for affordable-housing finance. Moves real money. I'm not allowed to touch it.</span></li>
+    <li><b>Capital One</b> · SWE, 2025–26<br/><span class="muted">Underwriting systems. Killed an Oracle DB. RIP.</span></li>
+    <li><b>Trimble</b> · Intern, 2024–25<br/><span class="muted">SketchUp Extension Warehouse + a RAG chatbot.</span></li>
+  </ul>`,
+  projects: `<h3>Side project</h3><b>HuellitasApp</b> 🐾<br/>Connects pet owners with trusted dog walkers. GPS tracking, bookings, payments.<p class="muted" style="margin-top:8px">I am not a dog. I support it anyway.</p>`,
+  contact: `<h3>Say hi</h3>Email him at <a href="mailto:kevinpn@hotmail.com">kevinpn@hotmail.com</a><br/>
+    <a href="https://github.com/Kevin-Payan" target="_blank">GitHub</a> · <a href="https://www.linkedin.com/in/kevinpayan/" target="_blank">LinkedIn</a>
+    <p class="muted" style="margin-top:8px">He replies faster than I compile.</p>`,
+}
+const pokes = [
+  'beep boop.',
+  'Please hire Kevin. He promised me a battery upgrade.',
+  'I run on Go. Kidding, I run on vibes.',
+  'Ow. I mean, hi.',
+  'I have no legs and I must hover.',
+  "Kevin says I'm 'production ready'. I have never been tested.",
+]
+let pokeI = 0, pokeTimes = []
+
+// ---------- speech ----------
+const bubble = document.getElementById('bubble')
+let bubbleTimer
+function say(html, ms = 0, beeps = 4) {
+  bubble.innerHTML = html
+  bubble.classList.add('show')
+  clearTimeout(bubbleTimer)
+  if (ms) bubbleTimer = setTimeout(() => bubble.classList.remove('show'), ms)
+  chirp(beeps)
+}
+bubble.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]')?.dataset.go
+  if (go) show(go)
+})
+
+// ---------- reactions ----------
+function react(kind) {
+  if (reducedMotion && kind !== 'wave') kind = 'wave'
+  if (kind === 'wave') state.wave = 2.2
+  if (kind === 'spin') { state.spin = 1; state.spinTurns = 1 }
+  if (kind === 'hop') state.hopV = 5.5
+  state.joy = 1.2
+}
+const animations = { skills: 'spin', work: 'wave', projects: 'hop', contact: 'wave' }
+const btns = [...document.querySelectorAll('.btns button')]
+
+function show(s) {
+  wake()
+  document.body.classList.add('engaged')
+  btns.forEach(b => b.classList.toggle('active', b.dataset.s === s))
+  say(content[s] + nextBtn(s))
+  react(animations[s])
+  state.point = 0
+}
+
+btns.forEach(b => {
+  b.addEventListener('click', () => show(b.dataset.s))
+  b.addEventListener('pointerenter', () => { hoverBtn = b })
+  b.addEventListener('pointerleave', () => { if (hoverBtn === b) hoverBtn = null })
+})
+addEventListener('keydown', e => {
+  const i = ['1', '2', '3', '4'].indexOf(e.key)
+  if (i >= 0) show(order[i])
+  wake()
+})
+
+// poke the robot (and get him dizzy if you overdo it)
+const raycaster = new THREE.Raycaster()
+const hitsRobot = (e) => {
+  raycaster.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera)
+  return raycaster.intersectObject(bob, true).length > 0
+}
+renderer.domElement.addEventListener('click', e => {
+  if (!hitsRobot(e)) return
+  if (state.sleeping) return wake()
+  const now = performance.now()
+  pokeTimes = pokeTimes.filter(t => now - t < 2500).concat(now)
+  btns.forEach(x => x.classList.remove('active'))
+  if (pokeTimes.length >= 4 && !reducedMotion) {
+    pokeTimes = []
+    state.dizzy = 3; state.spin = 1; state.spinTurns = 3
+    say('whoa whoa whoa… everything is spinning 😵‍💫', 3500, 8)
+  } else {
+    say(pokes[pokeI++ % pokes.length], 3500)
+    react('hop')
+  }
+})
+
+addEventListener('pointermove', e => {
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+  renderer.domElement.style.cursor = hitsRobot(e) ? 'pointer' : 'default'
+  wake()
+})
+
+// falls asleep when you leave him alone
+function wake() {
+  state.idle = 0
+  if (!state.sleeping) return
+  state.sleeping = false
+  say("huh? I wasn't sleeping. Pick something 👇", 3000)
+  react('hop')
+}
+function sleep() {
+  state.sleeping = true
+  say('<span class="muted">z z z…</span>', 0, 0)
+}
+
+// intro: wave, then point at the buttons until someone clicks one
+setTimeout(() => {
+  say(`Hi! I'm <b>Beep</b> 👋<br/>Kevin built me to show you around.<br/>${mobile ? '👇 Pick a topic below.' : '👈 Pick a topic over there.'}`)
+  react('wave')
+  setTimeout(() => { if (!document.body.classList.contains('engaged')) state.point = 1 }, 1800)
+}, 700)
+
+// ---------- loop ----------
+const clock = new THREE.Clock()
+const headPos = new THREE.Vector3(), tmp = new THREE.Vector3()
+const lookTarget = new THREE.Vector2()
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime
+
+  // idle → sleep
+  state.idle += dt
+  if (!state.sleeping && state.idle > 15) sleep()
+  const sleepy = state.sleeping ? 1 : 0
+
+  // hop with gravity + squash & stretch
+  const wasAir = state.hopY > 0
+  state.hopV -= 20 * dt
+  state.hopY = Math.max(0, state.hopY + state.hopV * dt)
+  if (state.hopY === 0) { if (wasAir) state.squash = 1; state.hopV = Math.max(0, state.hopV) }
+  state.squash = damp(state.squash, 0, 7, dt)
+  const stretch = state.hopY > 0 ? clamp(Math.abs(state.hopV) * 0.025, 0, 0.14) : 0
+  const sy = 1 - state.squash * 0.2 + stretch
+  bob.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy))
+
+  const floatAmp = reducedMotion ? 0 : sleepy ? 0.025 : 0.06
+  bob.position.y = 0.25 + Math.sin(t * (sleepy ? 1 : 2)) * floatAmp + state.hopY
+  bob.rotation.z = Math.sin(t * 1.3) * 0.03
+
+  // spin (eases out)
+  if (state.spin > 0) {
+    state.spin = Math.max(0, state.spin - dt * (state.spinTurns > 1 ? 0.8 : 1.4))
+    bob.rotation.y = (1 - state.spin ** 2) * Math.PI * 2 * state.spinTurns
+  } else bob.rotation.y = 0
+
+  // where to look: hovered button > mouse > wander
+  head.getWorldPosition(headPos)
+  tmp.copy(headPos).project(camera)
+  if (hoverBtn) {
+    const r = hoverBtn.getBoundingClientRect()
+    lookTarget.set(((r.left + r.width / 2) / innerWidth) * 2 - 1, -((r.top + r.height / 2) / innerHeight) * 2 + 1)
+  } else if (state.point > 0.5) {
+    const r = btns[0].parentElement.getBoundingClientRect()
+    lookTarget.set(((r.left + r.width / 2) / innerWidth) * 2 - 1, -((r.top + r.height / 2) / innerHeight) * 2 + 1)
+  } else if (hasMouse) lookTarget.copy(mouse)
+  else lookTarget.set(Math.sin(t * 0.7) * 0.6, Math.sin(t * 0.5) * 0.3)
+
+  let yaw = clamp((lookTarget.x - tmp.x) * 0.9, -0.9, 0.9)
+  let pitch = clamp(-(lookTarget.y - tmp.y) * 0.5, -0.4, 0.45)
+  if (sleepy) { yaw = 0; pitch = 0.35 }
+  head.rotation.y = damp(head.rotation.y, yaw, 8, dt)
+  head.rotation.x = damp(head.rotation.x, pitch, 8, dt)
+  state.dizzy = Math.max(0, state.dizzy - dt)
+  head.rotation.z = state.dizzy > 0 ? Math.sin(t * 9) * 0.25 * Math.min(1, state.dizzy) : damp(head.rotation.z, sleepy ? 0.12 : 0, 4, dt)
+
+  // eyes: blink / happy squint / sleep / dizzy
+  state.nextBlink -= dt
+  if (state.nextBlink < 0) { state.blink = 0.13; state.nextBlink = 2 + Math.random() * 3 }
+  state.blink -= dt
+  state.joy = Math.max(0, state.joy - dt)
+  const eyeY = sleepy || state.blink > 0 ? 0.1 : state.dizzy > 0 ? 0.5 : state.joy > 0 ? 0.45 : 1.3
+  eyes.forEach((e, i) => {
+    e.scale.y = damp(e.scale.y, eyeY, 25, dt)
+    e.rotation.z = state.dizzy > 0 ? t * 12 * (i ? 1 : -1) : 0
+  })
+  mouth.scale.setScalar(damp(mouth.scale.x, state.joy > 0 ? 1.5 : sleepy ? 0.6 : 1, 10, dt))
+
+  // arms: wave (right) / point at buttons (left)
+  state.wave = Math.max(0, state.wave - dt)
+  const pointing = hoverBtn || state.point > 0.5 ? 1 : 0
+  const waveTarget = state.wave > 0 ? 2.6 + Math.sin(t * 14) * 0.35 : 0.15 + Math.sin(t * 2) * 0.05
+  armR.rotation.z = damp(armR.rotation.z, waveTarget, 12, dt)
+  const pointTarget = mobile ? -0.7 : -1.35
+  armL.rotation.z = damp(armL.rotation.z, pointing ? pointTarget + Math.sin(t * 6) * 0.06 : -0.15 - Math.sin(t * 2 + 1) * 0.05, 10, dt)
+
+  bulb.material.color.setHex(sleepy ? 0x8a7d77 : 0xC4625F)
+  bulb.scale.setScalar(sleepy ? 0.8 : 1 + Math.max(0, Math.sin(t * 4)) * 0.25)
+  heartMesh.scale.setScalar(1 + Math.max(0, Math.sin(t * (sleepy ? 2 : 6))) * 0.12)
+
+  // speech bubble follows the head
+  tmp.copy(headPos); tmp.x -= 0.6; tmp.y += 0.55
+  tmp.project(camera)
+  // keep the bubble on screen
+  const bx = clamp((tmp.x * 0.5 + 0.5) * innerWidth, bubble.offsetWidth + 10, innerWidth - 10)
+  const by = Math.max(bubble.offsetHeight + 10, (-tmp.y * 0.5 + 0.5) * innerHeight)
+  bubble.style.left = `${bx}px`
+  bubble.style.top = `${by}px`
+
+  renderer.render(scene, camera)
+}
+
+// perf: stop the loop entirely when the tab is hidden
+renderer.setAnimationLoop(tick)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) renderer.setAnimationLoop(null)
+  else { clock.getDelta(); renderer.setAnimationLoop(tick) }
+})
+</script>
+</body>
+</html>

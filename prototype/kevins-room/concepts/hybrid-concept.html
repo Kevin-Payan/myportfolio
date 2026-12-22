@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Beep's Room × Insert Coin</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #17111F; color: #EDE6F5; font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; padding: 48px 5vw 90px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  .eyebrow { font: 10px 'Press Start 2P', monospace; letter-spacing: .1em; color: #FF3D7F; margin-bottom: 16px; }
+  h1 { font: 500 clamp(2.4rem, 6vw, 4.4rem)/1 Fraunces, serif; letter-spacing: -.02em; margin-bottom: 14px; }
+  h1 em { color: #FFB86B; }
+  .lede { max-width: 700px; color: #B9AECB; line-height: 1.6; font-size: 17px; margin-bottom: 30px; }
+  h2 { font: 500 30px/1.1 Fraunces, serif; margin: 64px 0 8px; }
+  h2 + p.sub { color: #9C90B0; margin-bottom: 22px; line-height: 1.55; max-width: 720px; }
+
+  /* ---------- the room mock ---------- */
+  .stage { position: relative; border: 2px solid #0A0710; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px #3A2B52, 0 30px 80px rgba(0,0,0,.5); transition: background .6s; }
+  .stage.night { background: radial-gradient(ellipse at 50% 30%, #2C2040, #140E1D 75%); }
+  .stage.day { background: radial-gradient(ellipse at 50% 30%, #FBF4E8, #E8DCC8 80%); }
+  .stage svg { display: block; width: 100%; height: auto; }
+  .stage * { transition: fill .6s, stroke .6s, opacity .6s; }
+  .night { --wl: #3A2B52; --wr: #33254A; --fl: #4A3560; --rug: #6B3A5C; --wood: #6E4A3A; --woodD: #4E3328; --ink: #0E0A14; --paper: #E9E1F2; --skyA: #1B1F4A; --skyB: #3A2B66; }
+  .day   { --wl: #F7EFE3; --wr: #EFE5D6; --fl: #E9D9C2; --rug: #C8553D; --wood: #B7835C; --woodD: #8B5E3C; --ink: #2B2622; --paper: #FFFDF6; --skyA: #9FD3F0; --skyB: #DDF1FA; }
+  .neon { opacity: 0; }
+  .night .neon { opacity: 1; }
+  .day .glowOnly { opacity: 0; }
+  .hot { cursor: pointer; }
+  .hot:hover { filter: brightness(1.25) drop-shadow(0 0 6px #FFB86B); }
+
+  .hud { position: absolute; top: 14px; left: 16px; font: 10px 'Press Start 2P', monospace; color: #B6FF3D; text-shadow: 0 0 8px #B6FF3D; line-height: 1.8; pointer-events: none; }
+  .day .hud { color: #2B2622; text-shadow: none; }
+  .hint { position: absolute; top: 14px; right: 16px; font: 10px 'Press Start 2P'; color: #FFB86B; animation: blink 1.2s steps(1) infinite; pointer-events: none; }
+  .day .hint { color: #8A2A28; }
+  @keyframes blink { 50% { opacity: .2 } }
+
+  .say { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); max-width: 360px; width: max-content; background: #FBFAF6; color: #1C1A17; border: 2px solid #0E0A14; border-radius: 16px; padding: 12px 15px; font-size: 14px; line-height: 1.45; box-shadow: 4px 4px 0 #0E0A14; }
+  .say b { color: #8A2A28; font-weight: 600; }
+  .toast { position: absolute; left: 50%; bottom: 16px; transform: translate(-50%, 140%); background: #0B0B12; border: 2px solid #3DF2FF; color: #3DF2FF; box-shadow: 0 0 18px rgba(61,242,255,.45); font: 9px/1.7 'Press Start 2P'; padding: 10px 14px; border-radius: 8px; transition: transform .35s cubic-bezier(.3,1.6,.5,1); white-space: nowrap; }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast span { color: #FF3D7F; }
+  .caption { text-align: center; color: #9C90B0; font-size: 13px; margin-top: 12px; }
+
+  /* ---------- content blocks ---------- */
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  .opt { background: #211830; border: 1.5px solid #3A2B52; border-radius: 16px; padding: 20px; position: relative; }
+  .opt.rec { border-color: #FFB86B; box-shadow: 0 0 0 1px #FFB86B, 0 0 30px rgba(255,184,107,.15); }
+  .opt .badge { position: absolute; top: -11px; right: 16px; background: #FFB86B; color: #17111F; font: 8px 'Press Start 2P'; padding: 5px 8px; border-radius: 6px; }
+  .opt h3 { font: 500 21px Fraunces, serif; margin-bottom: 4px; }
+  .opt .k { font: 9px 'Press Start 2P'; color: #FF3D7F; margin-bottom: 10px; display: block; }
+  .opt p { color: #B9AECB; font-size: 14.5px; line-height: 1.55; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th { text-align: left; font: 9px 'Press Start 2P'; color: #3DF2FF; padding: 10px 12px; border-bottom: 1.5px solid #3A2B52; }
+  td { padding: 12px; border-bottom: 1px solid #2A2040; vertical-align: top; line-height: 1.45; }
+  td:first-child { white-space: nowrap; font-weight: 500; }
+  td:nth-child(2) { color: #EDE6F5; }
+  td:nth-child(3) { color: #9C90B0; font-style: italic; }
+  tr.core td:first-child::after { content: " ★"; color: #FFB86B; }
+
+  .ach { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .ach div { background: #0B0B12; border: 1.5px solid #3DF2FF33; border-radius: 10px; padding: 12px 14px; font-size: 13.5px; color: #B9AECB; line-height: 1.4; }
+  .ach b { display: block; font: 9px/1.6 'Press Start 2P'; color: #3DF2FF; margin-bottom: 6px; }
+
+  .pal { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .pal > div { border-radius: 16px; padding: 18px; }
+  .pal .sw { display: flex; gap: 8px; margin: 12px 0 10px; }
+  .pal .sw i { width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid rgba(0,0,0,.3); }
+  .pal h4 { font: 500 19px Fraunces, serif; }
+  .pal p { font-size: 13.5px; line-height: 1.5; opacity: .8; }
+  .fonts { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 18px; align-items: baseline; }
+  .fonts span { color: #9C90B0; font-size: 12px; display: block; margin-top: 4px; font-family: Inter; }
+
+  .road { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; counter-reset: s; }
+  .road div { border-left: 3px solid #FF3D7F; padding: 4px 0 4px 16px; }
+  .road div:nth-child(2) { border-color: #3DF2FF; }
+  .road div:nth-child(3) { border-color: #B6FF3D; }
+  .road b { font: 9px 'Press Start 2P'; display: block; margin-bottom: 8px; color: #EDE6F5; }
+  .road p { font-size: 14px; color: #B9AECB; line-height: 1.55; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">01 × 03 · HYBRID CONCEPT</p>
+  <h1>Beep's Room, <em>after dark</em></h1>
+  <p class="lede">A cozy little bedroom you explore, with an arcade living inside it. Warm lamp, neon sign, a glowing cabinet in the corner. It's cozy, and the arcade adds the game feel: secrets to find, achievements popping up, and your career playable as an actual arcade game. <b style="color:#FFB86B">Click things in the room below.</b> Try the light switch.</p>
+
+  <div class="stage night" id="stage">
+    <svg viewBox="0 -70 800 560" id="room">
+      <defs>
+        <filter id="glowP" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <radialGradient id="lampGlow"><stop offset="0" stop-color="#FFB86B" stop-opacity=".55"/><stop offset="1" stop-color="#FFB86B" stop-opacity="0"/></radialGradient>
+        <radialGradient id="screenGlow"><stop offset="0" stop-color="#3DF2FF" stop-opacity=".4"/><stop offset="1" stop-color="#3DF2FF" stop-opacity="0"/></radialGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--skyA)"/><stop offset="1" style="stop-color:var(--skyB)"/></linearGradient>
+      </defs>
+
+      <!-- room shell -->
+      <polygon points="100,300 400,150 400,-30 100,120" style="fill:var(--wl);stroke:var(--ink)" stroke-width="3"/>
+      <polygon points="400,150 700,300 700,120 400,-30" style="fill:var(--wr);stroke:var(--ink)" stroke-width="3"/>
+      <polygon points="100,300 400,150 700,300 400,450" style="fill:var(--fl);stroke:var(--ink)" stroke-width="3"/>
+
+      <!-- glows (night only) -->
+      <circle class="neon" cx="300" cy="190" r="170" fill="url(#lampGlow)"/>
+      <circle class="neon" cx="600" cy="250" r="120" fill="url(#screenGlow)"/>
+
+      <!-- LEFT WALL items (skewed onto the wall) -->
+      <g transform="skewY(-26.565)">
+        <!-- window -->
+        <g class="hot" data-k="window">
+          <rect x="140" y="195" width="100" height="80" style="fill:url(#sky);stroke:var(--ink)" stroke-width="3"/>
+          <g class="neon"><circle cx="215" cy="215" r="9" fill="#FFF4DA"/><circle cx="160" cy="210" r="1.5" fill="#fff"/><circle cx="185" cy="230" r="1.2" fill="#fff"/><circle cx="228" cy="245" r="1.2" fill="#fff"/></g>
+          <g class="glowOnly" style="opacity:1"></g>
+          <path d="M140 275 v-18 h12 v-10 h10 v16 h14 v-24 h10 v20 h12 v-12 h14 v18 h14 v-8 h14 v18 z" style="fill:var(--ink)" opacity=".8"/>
+          <line x1="190" y1="195" x2="190" y2="275" style="stroke:var(--ink)" stroke-width="3"/>
+        </g>
+        <!-- bookshelf + trophy -->
+        <g class="hot" data-k="books">
+          <rect x="275" y="215" width="95" height="135" style="fill:var(--wood);stroke:var(--ink)" stroke-width="3"/>
+          <line x1="275" y1="260" x2="370" y2="260" style="stroke:var(--ink)" stroke-width="3"/>
+          <line x1="275" y1="305" x2="370" y2="305" style="stroke:var(--ink)" stroke-width="3"/>
+          <rect x="282" y="230" width="10" height="30" fill="#C8553D" stroke="#0E0A14" stroke-width="1.5"/><rect x="293" y="226" width="9" height="34" fill="#3DA5D9" stroke="#0E0A14" stroke-width="1.5"/><rect x="303" y="232" width="12" height="28" fill="#F2D14B" stroke="#0E0A14" stroke-width="1.5"/><rect x="316" y="228" width="8" height="32" fill="#8FA98F" stroke="#0E0A14" stroke-width="1.5"/>
+          <rect x="285" y="272" width="11" height="33" fill="#6C4DF6" stroke="#0E0A14" stroke-width="1.5"/><rect x="297" y="276" width="9" height="29" fill="#FF7A1A" stroke="#0E0A14" stroke-width="1.5"/><rect x="330" y="270" width="12" height="35" fill="#E63946" stroke="#0E0A14" stroke-width="1.5"/>
+        </g>
+        <g class="hot" data-k="trophy">
+          <path d="M340 230 h18 v8 q0 10 -9 12 q-9 -2 -9 -12 z" fill="#F2C14B" stroke="#0E0A14" stroke-width="1.5"/><rect x="345" y="250" width="8" height="10" fill="#F2C14B" stroke="#0E0A14" stroke-width="1.5"/>
+        </g>
+      </g>
+
+      <!-- RIGHT WALL items -->
+      <g transform="skewY(26.565)">
+        <!-- neon sign -->
+        <g class="hot" data-k="sign">
+          <text x="440" y="-140" font-family="'Press Start 2P'" font-size="22" style="fill:var(--paper);stroke:var(--ink)" stroke-width="1" opacity=".5">BEEP</text>
+          <text class="neon" x="440" y="-140" font-family="'Press Start 2P'" font-size="22" fill="#FF3D7F" filter="url(#glowP)">BEEP</text>
+          <text class="neon" x="536" y="-140" font-size="22" fill="#3DF2FF" filter="url(#glowP)">♥</text>
+        </g>
+        <!-- poster -->
+        <g class="hot" data-k="poster">
+          <rect x="600" y="-200" width="62" height="84" style="fill:var(--paper);stroke:var(--ink)" stroke-width="3"/>
+          <text x="631" y="-176" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="9" fill="#8A2A28">start</text>
+          <text x="631" y="-162" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="9" fill="#8A2A28">before</text>
+          <text x="631" y="-148" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="9" fill="#8A2A28">you're</text>
+          <text x="631" y="-134" text-anchor="middle" font-family="Fraunces" font-style="italic" font-size="9" fill="#8A2A28">ready</text>
+        </g>
+        <!-- light switch -->
+        <g class="hot" data-k="switch" id="switch">
+          <rect x="418" y="-110" width="16" height="24" rx="3" style="fill:var(--paper);stroke:var(--ink)" stroke-width="2.5"/>
+          <rect x="423" y="-104" width="6" height="7" fill="#FFB86B" stroke="#0E0A14" stroke-width="1"/>
+        </g>
+      </g>
+
+      <!-- rug + hidden bug -->
+      <ellipse cx="400" cy="318" rx="135" ry="52" style="fill:var(--rug);stroke:var(--ink)" stroke-width="3"/>
+      <ellipse cx="400" cy="318" rx="105" ry="38" fill="none" stroke="#0E0A14" stroke-opacity=".25" stroke-width="2" stroke-dasharray="6 6"/>
+      <g class="hot" data-k="bug">
+        <ellipse cx="518" cy="342" rx="7" ry="5" fill="#B6FF3D" stroke="#0E0A14" stroke-width="1.5"/>
+        <path d="M512 338 l-5 -4 M512 346 l-5 4 M524 338 l5 -4 M524 346 l5 4" stroke="#0E0A14" stroke-width="1.5"/>
+      </g>
+
+      <!-- floor lamp -->
+      <g class="hot" data-k="lamp">
+        <line x1="300" y1="140" x2="300" y2="262" style="stroke:var(--ink)" stroke-width="4"/>
+        <ellipse cx="300" cy="264" rx="16" ry="5" style="fill:var(--ink)"/>
+        <path d="M278 145 L322 145 L312 118 L288 118 Z" fill="#FFB86B" style="stroke:var(--ink)" stroke-width="3"/>
+      </g>
+
+      <!-- desk + CRT + phone + mug -->
+      <g>
+        <rect x="130" y="300" width="140" height="14" style="fill:var(--wood);stroke:var(--ink)" stroke-width="3"/>
+        <rect x="138" y="314" width="10" height="52" style="fill:var(--woodD);stroke:var(--ink)" stroke-width="3"/>
+        <rect x="252" y="314" width="10" height="52" style="fill:var(--woodD);stroke:var(--ink)" stroke-width="3"/>
+        <g class="hot" data-k="crt">
+          <rect x="146" y="236" width="80" height="64" rx="8" fill="#CFC7BB" style="stroke:var(--ink)" stroke-width="3"/>
+          <rect x="155" y="245" width="62" height="44" rx="6" fill="#0B0B12"/>
+          <text x="161" y="262" font-family="VT323" font-size="13" fill="#B6FF3D">&gt; boring</text>
+          <text x="161" y="276" font-family="VT323" font-size="13" fill="#B6FF3D">  cv.pdf_</text>
+        </g>
+        <g class="hot" data-k="phone">
+          <rect x="232" y="284" width="30" height="16" rx="5" fill="#E63946" style="stroke:var(--ink)" stroke-width="2.5"/>
+          <path d="M230 284 q17 -14 34 0" fill="none" stroke="#E63946" stroke-width="5"/><path d="M230 284 q17 -14 34 0" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/>
+        </g>
+      </g>
+      <g class="hot" data-k="mug">
+        <rect x="190" y="400" width="18" height="20" rx="3" style="fill:var(--paper);stroke:var(--ink)" stroke-width="2.5"/>
+        <path d="M208 404 q8 0 8 6 q0 6 -8 6" fill="none" style="stroke:var(--ink)" stroke-width="2.5"/>
+        <path class="neon" d="M195 395 q3 -6 0 -10 M202 395 q3 -6 0 -10" stroke="#EDE6F5" stroke-width="1.5" fill="none" opacity=".6"/>
+      </g>
+
+      <!-- arcade cabinet -->
+      <g class="hot" data-k="arcade">
+        <path d="M560 340 L560 180 L585 160 L640 160 L640 340 Z" fill="#1B1530" style="stroke:var(--ink)" stroke-width="3"/>
+        <rect x="566" y="168" width="68" height="18" fill="#FF3D7F" stroke="#0E0A14" stroke-width="2"/>
+        <text x="600" y="181" text-anchor="middle" font-family="'Press Start 2P'" font-size="6" fill="#0B0B12">INSERT COIN</text>
+        <rect x="570" y="196" width="60" height="48" fill="#0B0B12" stroke="#3DF2FF" stroke-width="2"/>
+        <text x="600" y="214" text-anchor="middle" font-family="'Press Start 2P'" font-size="5" fill="#3DF2FF">CAREER</text>
+        <text x="600" y="224" text-anchor="middle" font-family="'Press Start 2P'" font-size="5" fill="#3DF2FF">QUEST</text>
+        <text x="600" y="237" text-anchor="middle" font-family="'Press Start 2P'" font-size="4" fill="#B6FF3D">▶ START</text>
+        <path d="M562 252 L638 252 L646 272 L554 272 Z" fill="#2A2045" stroke="#0E0A14" stroke-width="2"/>
+        <line x1="580" y1="262" x2="580" y2="252" stroke="#0E0A14" stroke-width="2"/><circle cx="580" cy="251" r="4" fill="#FF3D7F"/>
+        <circle cx="612" cy="262" r="3.5" fill="#3DF2FF"/><circle cx="624" cy="262" r="3.5" fill="#B6FF3D"/>
+        <rect x="590" y="300" width="20" height="12" fill="#0B0B12" stroke="#FF3D7F" stroke-width="1.5"/>
+        <rect class="neon" x="570" y="196" width="60" height="48" fill="none" stroke="#3DF2FF" stroke-width="2" filter="url(#glowP)"/>
+      </g>
+
+      <!-- plant -->
+      <g class="hot" data-k="plant">
+        <path d="M655 350 L675 350 L671 372 L659 372 Z" fill="#C8553D" style="stroke:var(--ink)" stroke-width="2.5"/>
+        <path d="M665 350 q-14 -20 -6 -34 M665 350 q12 -18 4 -36 M665 350 q2 -22 14 -28" fill="none" stroke="#5E8B5E" stroke-width="5" stroke-linecap="round"/>
+      </g>
+
+      <!-- dog bed + dog -->
+      <g class="hot" data-k="dog">
+        <ellipse cx="520" cy="410" rx="46" ry="17" fill="#E3A86B" style="stroke:var(--ink)" stroke-width="3"/>
+        <ellipse cx="520" cy="404" rx="30" ry="10" fill="#F4E4CC" stroke="#0E0A14" stroke-width="2"/>
+        <ellipse cx="514" cy="399" rx="17" ry="8" fill="#F7F2EA" stroke="#0E0A14" stroke-width="2"/>
+        <circle cx="530" cy="396" r="7" fill="#F7F2EA" stroke="#0E0A14" stroke-width="2"/>
+        <ellipse cx="535" cy="392" rx="3" ry="5" fill="#8B5E3C" stroke="#0E0A14" stroke-width="1.2"/>
+        <text x="542" y="384" font-family="'Press Start 2P'" font-size="7" style="fill:var(--paper)">z</text><text x="550" y="376" font-family="'Press Start 2P'" font-size="5" style="fill:var(--paper)">z</text>
+      </g>
+
+      <!-- charging dock + Beep -->
+      <ellipse cx="400" cy="330" rx="38" ry="11" fill="#2A2045" stroke="#0E0A14" stroke-width="2.5"/>
+      <ellipse class="neon" cx="400" cy="330" rx="30" ry="7" fill="none" stroke="#3DF2FF" stroke-width="2" filter="url(#glowP)"/>
+      <g class="hot" data-k="beep">
+        <svg x="352" y="190" width="96" height="125" viewBox="0 0 100 120" style="overflow:visible">
+          <line x1="50" y1="18" x2="50" y2="6" stroke="#0E0A14" stroke-width="3"/>
+          <circle cx="50" cy="6" r="5" fill="#FF3D7F" stroke="#0E0A14" stroke-width="2.5"/>
+          <rect x="9" y="77" width="10" height="26" rx="5" fill="#F7F5EF" stroke="#0E0A14" stroke-width="3" transform="rotate(25 14 79)"/>
+          <rect x="81" y="77" width="10" height="26" rx="5" fill="#F7F5EF" stroke="#0E0A14" stroke-width="3" transform="rotate(-140 86 79)"/>
+          <rect x="22" y="72" width="56" height="38" rx="13" fill="#8A2A28" stroke="#0E0A14" stroke-width="3"/>
+          <path d="M50 98 c-6 -5 -8 -9 -4 -11 c2 -1 3 0 4 2 c1 -2 2 -3 4 -2 c4 2 2 6 -4 11z" fill="#FBFAF6"/>
+          <rect x="12" y="18" width="76" height="52" rx="16" fill="#F7F5EF" stroke="#0E0A14" stroke-width="3"/>
+          <rect x="22" y="27" width="56" height="34" rx="9" fill="#1C1A17"/>
+          <ellipse cx="39" cy="42" rx="5" ry="6" fill="#B6FF3D"/><ellipse cx="61" cy="42" rx="5" ry="6" fill="#B6FF3D"/>
+          <path d="M44 51 Q50 57 56 51" stroke="#B6FF3D" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>
+      </g>
+    </svg>
+
+    <div class="hud" id="hud">SECRETS 0/11<br/>♥♥♥</div>
+    <div class="hint">CLICK STUFF ✦</div>
+    <div class="say" id="say">Oh hi! This is my room. Kevin lives in my head rent-free. <b>Look around</b>, click anything.</div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <p class="caption">A 2D sketch of the idea. The real one would be the 3D toon Beep in a 3D room, with the camera zooming to whatever you click.</p>
+
+  <!-- ---------- 3 ways ---------- -->
+  <h2>Three ways to mix them</h2>
+  <p class="sub">They're not exclusive. The recommended one is mostly A and B stacked together, plus a game layer on top.</p>
+  <div class="three">
+    <div class="opt"><span class="k">A · ARCADE INSIDE</span><h3>The cabinet in the corner</h3><p>The room stays cozy and warm. The neon lives inside <b>one object</b>: an arcade cabinet. Play it and the screen takes over: your career as a retro game. The neon stays contained, so the rest of the site stays calm.</p></div>
+    <div class="opt"><span class="k">B · LIGHTS OFF</span><h3>The light switch</h3><p>Daytime = cozy cream-and-terracotta room. Flip the switch and it's <b>neon night mode</b>: signs glow, the cabinet lights up, and stuff only visible in the dark appears (glow-in-the-dark doodles, hidden notes). The theme toggle is a real object in the room.</p></div>
+    <div class="opt rec"><span class="badge">MY PICK</span><span class="k">C · AFTER DARK</span><h3>Cozy room, game rules</h3><p>Night by default (warm lamp + neon = the cozy-gamer vibe), light switch for day mode, cabinet for the career game. On top: a <b>game layer</b>. A "secrets found" counter, achievement pop-ups, and a little reward for finding everything. Exploring is the fun part.</p></div>
+  </div>
+
+  <!-- ---------- inventory ---------- -->
+  <h2>What's in the room</h2>
+  <p class="sub">★ = the 4 main topics, which must be impossible to miss (Beep points at them, they glow on hover). Everything else is a secret worth an achievement.</p>
+  <table>
+    <tr><th>OBJECT</th><th>WHAT IT SHOWS</th><th>THE JOKE</th></tr>
+    <tr class="core"><td>🕹️ Arcade cabinet</td><td><b>Work.</b> "CAREER QUEST": 3 levels: Trimble → Capital One → Capital One II. Each level card has the role, dates and what you built.</td><td>Boss fight: "LEGACY ORACLE DATABASE". You win by migrating it to Postgres.</td></tr>
+    <tr class="core"><td>📚 Bookshelf</td><td><b>Skills.</b> Pull out a book to see a skill group.</td><td>Titles like "Go: The Gopher Way", "C# Sharp", "Angular & Me: It's Complicated".</td></tr>
+    <tr class="core"><td>🐶 Dog bed</td><td><b>HuellitasApp.</b> Wake the sleeping dog and Beep takes it for a walk across the room.</td><td>It's a dog-walking app. The robot walks the dog. That's the demo.</td></tr>
+    <tr class="core"><td>☎️ Phone</td><td><b>Contact.</b> Email, GitHub, LinkedIn.</td><td>"Kevin can't come to the phone right now. Leave a message (email works better)."</td></tr>
+    <tr><td>🏆 Trophy</td><td>AWS Solutions Architect cert</td><td>"Beep polishes it daily. Unprompted."</td></tr>
+    <tr><td>🖥️ CRT monitor</td><td>"Boring CV mode" + PDF download, for recruiters in a hurry</td><td>Opens a terminal: <code>&gt; cat boring_cv.pdf</code></td></tr>
+    <tr><td>💡 Light switch</td><td>Day / neon night theme</td><td>Beep: "hey, I was sleeping." (he also goes to his charging dock when you go idle)</td></tr>
+    <tr><td>🪟 Window</td><td>Mexico City skyline, matches the visitor's real time of day</td><td>"That's CDMX. The traffic you can't see is still happening."</td></tr>
+    <tr><td>🪴 Plant</td><td>Beep waters it. It grows a little every time you come back (saved in the browser)</td><td>Come back in a week and it's a jungle.</td></tr>
+    <tr><td>🐛 Bug on the rug</td><td>Nothing useful, pure secret</td><td>"🏆 Found a bug in production." Beep squashes it with a commit.</td></tr>
+    <tr><td>☕ Mug</td><td>Fun facts about Kevin</td><td>"Coffee #4. It's 11am."</td></tr>
+    <tr><td>📻 Boombox (later)</td><td>Lo-fi music on/off</td><td>Beep dances. Badly.</td></tr>
+  </table>
+
+  <!-- ---------- achievements ---------- -->
+  <h2>The game layer</h2>
+  <p class="sub">Light-touch game stuff: it rewards poking around, but you never have to "play" to read the CV.</p>
+  <div class="ach">
+    <div><b>🏆 HELLO WORLD</b>Click Beep for the first time.</div>
+    <div><b>🏆 BUG IN PROD</b>Find the bug under the rug.</div>
+    <div><b>🏆 LIGHTS OUT</b>Flip the switch. Find the glow-in-the-dark note.</div>
+    <div><b>🏆 GOOD BOY</b>Walk the dog.</div>
+    <div><b>🏆 FINAL BOSS</b>Beat the Legacy Oracle Database.</div>
+    <div><b>🏆 GREEN THUMB</b>Come back 3 days in a row.</div>
+    <div><b>🏆 CHAOS MONKEY</b>Poke Beep until he's dizzy.</div>
+    <div><b>🏆 100%</b>Find all 11 secrets. Beep does a victory dance + confetti, and the "hire Kevin" button turns gold.</div>
+  </div>
+
+  <!-- ---------- look ---------- -->
+  <h2>Look &amp; feel</h2>
+  <p class="sub">Toon-shaded 3D with ink outlines (the Beep you already like), bloom on anything neon.</p>
+  <div class="pal">
+    <div style="background:#221832;border:1.5px solid #3A2B52"><h4>After dark (default)</h4>
+      <div class="sw"><i style="background:#2C2040"></i><i style="background:#4A3560"></i><i style="background:#FFB86B"></i><i style="background:#FF3D7F"></i><i style="background:#3DF2FF"></i><i style="background:#B6FF3D"></i></div>
+      <p>Plum walls, warm lamp light, and three neon accents: pink sign, cyan screens, lime for Beep's eyes and the HUD.</p></div>
+    <div style="background:#F4EBDD;color:#2B2622"><h4>Daytime (light switch)</h4>
+      <div class="sw"><i style="background:#F7EFE3"></i><i style="background:#E9D9C2"></i><i style="background:#C8553D"></i><i style="background:#8FA98F"></i><i style="background:#8A2A28"></i><i style="background:#2B2622"></i></div>
+      <p>Cream, terracotta, sage, plus your oxblood. Basically your current site turned into a room.</p></div>
+  </div>
+  <div class="fonts">
+    <div style="font:500 26px Fraunces, serif">Fraunces<span>titles & Beep's voice (kept from now)</span></div>
+    <div style="font:13px 'Press Start 2P'; color:#B6FF3D">PRESS START 2P<span>HUD, achievements, arcade</span></div>
+    <div style="font:26px VT323; color:#3DF2FF">VT323 terminal<span>CRT screen, boring CV mode</span></div>
+  </div>
+
+  <!-- ---------- build ---------- -->
+  <h2>How we'd build it</h2>
+  <p class="sub"><b>React Three Fiber + drei</b> (Three.js in React, fits your current Vite + React setup), <b>@react-three/postprocessing</b> for the neon glow, and the room made from simple shapes at first. Free CC0 furniture packs (like Kenney or Quaternius) or Blender later for polish.</p>
+  <div class="road">
+    <div><b>STEP 1 · THE ROOM</b><p>3D room at night, toon Beep on his dock, the 4 ★ objects clickable. Camera zooms to each, Beep floats over and talks. Light switch. Boring-CV mode. <i>This alone is a great site.</i></p></div>
+    <div><b>STEP 2 · THE GAME</b><p>Secrets + achievement toasts, CAREER QUEST on the arcade (level-select screen, boss fight joke), dog walk, idle sleep on the dock.</p></div>
+    <div><b>STEP 3 · POLISH</b><p>Swap shapes for nicer models (Blender or CC0 packs), sounds + lo-fi radio, the growing plant, mobile tuning, loading screen ("BOOTING BEEP…").</p></div>
+  </div>
+</div>
+
+<script>
+const stage = document.getElementById('stage'), say = document.getElementById('say'), toast = document.getElementById('toast'), hud = document.getElementById('hud')
+const found = new Set()
+const SECRETS = 11
+const lines = {
+  arcade: ['🕹️ <b>CAREER QUEST</b>: Trimble → Capital One → Capital One II. Final boss: the Legacy Oracle Database.', 'INSERT COIN'],
+  books: ['📚 <b>Skills.</b> Go, C#, Python, JS. Kevin\'s favourite: "Angular & Me: It\'s Complicated".', 'BOOKWORM'],
+  dog: ['🐶 Shh, he\'s sleeping. This is what <b>HuellitasApp</b> is for: I walk him, Kevin built the app.', 'GOOD BOY'],
+  phone: ['☎️ Kevin can\'t come to the phone. <b>Email works better.</b>', 'RING RING'],
+  trophy: ['🏆 AWS Solutions Architect. I polish it daily. Unprompted.', 'SHINY'],
+  crt: ['🖥️ In a hurry? This opens <b>boring CV mode</b>. No robots, I promise. (I\'ll be sad.)', 'RECRUITER MODE'],
+  window: ['🪟 That\'s Mexico City. The traffic you can\'t see is still happening.', 'SIGHTSEER'],
+  plant: ['🪴 I water it every time you visit. Come back and it gets bigger.', 'GREEN THUMB'],
+  bug: ['🐛 A bug! In production! *squashes it with a commit*', 'BUG IN PROD'],
+  mug: ['☕ Coffee #4. It\'s 11am.', 'CAFFEINATED'],
+  poster: ['"Start before you\'re ready." Kevin made me read it every morning.', 'MOTIVATED'],
+  sign: ['That\'s my name in lights. Kevin wanted his name. I won.', null],
+  lamp: ['The only warm light in here. The rest is neon and vibes.', null],
+  beep: ['beep boop. Please hire Kevin, he promised me a battery upgrade.', null],
+}
+let toastT
+function achieve(name) {
+  if (!name || found.has(name)) return
+  found.add(name)
+  hud.innerHTML = `SECRETS ${found.size}/${SECRETS}<br/>♥♥♥`
+  toast.innerHTML = `🏆 ACHIEVEMENT<br/><span>${name}</span>`
+  toast.classList.add('show')
+  clearTimeout(toastT)
+  toastT = setTimeout(() => toast.classList.remove('show'), 2200)
+}
+document.querySelectorAll('.hot').forEach(el => el.addEventListener('click', (e) => {
+  e.stopPropagation()
+  const k = el.dataset.k
+  if (k === 'switch') {
+    const night = stage.classList.toggle('night'); stage.classList.toggle('day', !night)
+    say.innerHTML = night ? 'Ahh, much better. <b>Neon mode.</b> Things glow in here at night.' : 'AAH, my eyes. Fine. <b>Day mode.</b>'
+    achieve('LIGHTS OUT'); return
+  }
+  const [text, ach] = lines[k]
+  say.innerHTML = text
+  achieve(ach)
+}))
+</script>
+</body>
+</html>
